@@ -1,0 +1,379 @@
+﻿<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GeoCRM Operaciones</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIINfQ3PE3xjUlsy8xQGWM2U4xyI4l+O+E="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="loginView" class="login-shell">
+      <section class="login-panel" aria-labelledby="loginTitle">
+        <div class="brand-mark">GC</div>
+        <div>
+          <p class="eyebrow">Acceso privado</p>
+          <h1 id="loginTitle">GeoCRM Operaciones</h1>
+          <p class="login-copy">
+            Plataforma interna para consultar empresas, clientes y distancias operativas.
+          </p>
+        </div>
+
+        <form id="loginForm" class="login-form">
+          <label for="email">Usuario</label>
+          <input id="email" name="email" type="email" autocomplete="username" required />
+
+          <label for="password">Contrasena</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+
+          <button class="primary-action" type="submit">Entrar</button>
+          <p id="loginError" class="form-error" role="alert"></p>
+        </form>
+
+        <p class="demo-access">Demo: admin@empresa.com / Empresa2026!</p>
+      </section>
+    </main>
+
+    <main id="appView" class="app-shell is-hidden">
+      <aside class="sidebar" aria-label="Navegacion principal">
+        <div class="sidebar-brand">
+          <div class="brand-mark">GC</div>
+          <div>
+            <strong>GeoCRM</strong>
+            <span>Operaciones</span>
+          </div>
+        </div>
+
+        <nav class="nav-stack">
+          <a class="is-active" href="#mapSection">Mapa</a>
+          <a id="newEntityNavItem" class="create-only is-hidden" href="#entityFormSection">Alta</a>
+          <a href="#directorySection">Directorio</a>
+          <a id="usersNavItem" class="admin-only is-hidden" href="#userManagementSection">Usuarios</a>
+          <a id="logsNavItem" class="admin-only is-hidden" href="#logsSection">Logs</a>
+          <a href="#securitySection">Acceso</a>
+        </nav>
+
+        <div class="user-box">
+          <span id="userRole">Administrador</span>
+          <strong id="userName">Usuario</strong>
+          <button id="logoutButton" class="secondary-action" type="button">Salir</button>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Herramienta interna</p>
+            <h2>Mapa mundial de empresas y clientes</h2>
+          </div>
+          <div class="summary-grid" aria-label="Resumen">
+            <div>
+              <span id="companyCount">0</span>
+              <small>Empresas</small>
+            </div>
+            <div>
+              <span id="clientCount">0</span>
+              <small>Clientes</small>
+            </div>
+            <div>
+              <span id="activeCountries">0</span>
+              <small>Paises</small>
+            </div>
+          </div>
+        </header>
+
+        <section id="mapSection" class="control-band" aria-label="Busqueda de ruta">
+          <div class="field-group">
+            <label for="originInput">Origen</label>
+            <input id="originInput" list="entityOptions" placeholder="Buscar empresa o cliente" />
+          </div>
+          <div class="field-group">
+            <label for="destinationInput">Destino</label>
+            <input id="destinationInput" list="entityOptions" placeholder="Buscar empresa o cliente" />
+          </div>
+          <datalist id="entityOptions"></datalist>
+
+          <button id="calculateButton" class="primary-action" type="button">Calcular distancia</button>
+          <button id="clearRouteButton" class="secondary-action" type="button">Limpiar</button>
+        </section>
+
+        <section class="main-grid">
+          <div class="map-panel">
+            <div id="map" aria-label="Mapa mundial con empresas y clientes"></div>
+            <div class="map-legend" aria-label="Leyenda del mapa">
+              <span><i class="legend-dot company"></i>Empresa</span>
+              <span><i class="legend-dot client"></i>Cliente</span>
+              <span><i class="legend-line"></i>Distancia</span>
+            </div>
+          </div>
+
+          <aside class="details-panel" aria-label="Detalles seleccionados">
+            <div class="route-result">
+              <p class="eyebrow">Ruta seleccionada</p>
+              <h3 id="routeTitle">Selecciona dos puntos</h3>
+              <strong id="distanceOutput">-- km</strong>
+              <span id="routeMeta">La distancia se calcula en linea recta sobre coordenadas.</span>
+            </div>
+
+            <div id="entityDetails" class="entity-details">
+              <p class="empty-state">Haz clic en un marcador o calcula una ruta para ver los datos.</p>
+            </div>
+          </aside>
+        </section>
+
+        <section id="entityFormSection" class="entity-form-section create-only is-hidden">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Administracion</p>
+              <h2>Anadir empresa o cliente</h2>
+            </div>
+            <span id="entityFormStatus" class="form-status" role="status"></span>
+          </div>
+
+          <form id="entityForm" class="entity-form">
+            <div class="form-grid">
+              <div class="field-group">
+                <label for="entityType">Tipo</label>
+                <select id="entityType" name="type" required>
+                  <option value="company">Empresa</option>
+                  <option value="client">Cliente</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="entityName">Nombre</label>
+                <input id="entityName" name="name" required maxlength="140" />
+              </div>
+              <div class="field-group">
+                <label for="entityContact">Contacto</label>
+                <input id="entityContact" name="contact" maxlength="140" />
+              </div>
+              <div class="field-group">
+                <label for="entityEmail">Email</label>
+                <input id="entityEmail" name="email" type="email" maxlength="180" />
+              </div>
+              <div class="field-group">
+                <label for="entityPhone">Telefono</label>
+                <input id="entityPhone" name="phone" maxlength="60" />
+              </div>
+              <div class="field-group">
+                <label for="entitySector">Sector</label>
+                <input id="entitySector" name="sector" maxlength="140" />
+              </div>
+              <div class="field-group">
+                <label for="entityCity">Ciudad</label>
+                <input id="entityCity" name="city" required maxlength="120" />
+              </div>
+              <div class="field-group">
+                <label for="entityCountry">Pais</label>
+                <input id="entityCountry" name="country" required maxlength="120" />
+              </div>
+              <div class="field-group">
+                <label for="entityStatus">Estado</label>
+                <input id="entityStatus" name="status" value="Activo" maxlength="80" />
+              </div>
+              <div class="field-group">
+                <label for="entityLat">Latitud</label>
+                <input id="entityLat" name="lat" type="number" step="any" min="-90" max="90" required />
+              </div>
+              <div class="field-group">
+                <label for="entityLng">Longitud</label>
+                <input id="entityLng" name="lng" type="number" step="any" min="-180" max="180" required />
+              </div>
+              <div class="field-group field-span-2">
+                <label for="entityNotes">Notas</label>
+                <textarea id="entityNotes" name="notes" rows="3" maxlength="1000"></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="primary-action" type="submit">Guardar registro</button>
+              <button class="secondary-action" type="reset">Limpiar</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="directorySection" class="directory-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Directorio</p>
+              <h2>Empresas y clientes registrados</h2>
+            </div>
+            <div class="directory-tools">
+              <input id="directorySearch" placeholder="Filtrar por nombre, ciudad o sector" />
+              <select id="typeFilter" aria-label="Filtrar por tipo">
+                <option value="all">Todos</option>
+                <option value="company">Empresas</option>
+                <option value="client">Clientes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo</th>
+                  <th>Nombre</th>
+                  <th>Contacto</th>
+                  <th>Ubicacion</th>
+                  <th>Sector</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="directoryBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="userManagementSection" class="user-management-section admin-only is-hidden">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Administracion</p>
+              <h2>Gestion de usuarios</h2>
+            </div>
+            <span id="userFormStatus" class="form-status" role="status"></span>
+          </div>
+
+          <form id="userForm" class="entity-form">
+            <div class="form-grid user-form-grid">
+              <div class="field-group">
+                <label for="managedUserName">Nombre</label>
+                <input id="managedUserName" name="name" required maxlength="140" />
+              </div>
+              <div class="field-group">
+                <label for="managedUserEmail">Email</label>
+                <input id="managedUserEmail" name="email" type="email" required maxlength="180" />
+              </div>
+              <div class="field-group">
+                <label for="managedUserPassword">Contrasena inicial</label>
+                <input id="managedUserPassword" name="password" type="password" required minlength="10" autocomplete="new-password" />
+              </div>
+              <div class="field-group">
+                <label for="managedUserRole">Rol</label>
+                <select id="managedUserRole" name="role" required>
+                  <option value="worker">Trabajador</option>
+                  <option value="logistica">Logistica</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="managedUserActive">Estado</label>
+                <select id="managedUserActive" name="active" required>
+                  <option value="true">Activo</option>
+                  <option value="false">Desactivado</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="primary-action" type="submit">Crear usuario</button>
+              <button class="secondary-action" type="reset">Limpiar</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Creado</th>
+                  <th>Actualizado</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+
+        <section id="logsSection" class="logs-section admin-only is-hidden">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Auditoria</p>
+              <h2>Logs de accesos y modificaciones</h2>
+            </div>
+            <div class="directory-tools">
+              <input id="logSearch" placeholder="Filtrar por usuario, accion o detalle" />
+              <select id="logActionFilter" aria-label="Filtrar logs por accion">
+                <option value="all">Todas</option>
+                <option value="LOGIN_OK">Login correcto</option>
+                <option value="LOGIN_FAILED">Login fallido</option>
+                <option value="LOGIN_BLOCKED">Login bloqueado</option>
+                <option value="VIEW_LOGS">Vista de logs</option>
+                <option value="VIEW_USERS">Vista usuarios</option>
+                <option value="CREATE_USER">Alta usuario</option>
+                <option value="UPDATE_USER">Edicion usuario</option>
+                <option value="CREATE_ENTITY">Alta registro</option>
+                <option value="UPDATE_ENTITY">Edicion registro</option>
+                <option value="DELETE_ENTITY">Borrado registro</option>
+                <option value="DB_INSERT_ENTITY">Trigger alta</option>
+                <option value="DB_UPDATE_ENTITY">Trigger edicion</option>
+                <option value="DB_DELETE_ENTITY">Trigger borrado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="logs-toolbar">
+            <span id="logsStatus">Solo los administradores pueden consultar esta informacion.</span>
+            <button id="refreshLogsButton" class="secondary-action" type="button">Actualizar</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Usuario</th>
+                  <th>Accion</th>
+                  <th>Registro</th>
+                  <th>IP</th>
+                  <th>Detalles</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogsBody"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="securitySection" class="security-section">
+          <div>
+            <p class="eyebrow">Produccion</p>
+            <h2>Control de acceso recomendado</h2>
+          </div>
+          <div class="security-grid">
+            <article>
+              <strong>Usuarios reales</strong>
+              <span>Autenticacion en servidor con sesiones, roles y recuperacion de contrasena.</span>
+            </article>
+            <article>
+              <strong>Datos protegidos</strong>
+              <span>La informacion sensible debe salir de una API privada, no de un archivo publico.</span>
+            </article>
+            <article>
+              <strong>Dominio</strong>
+              <span>Un dominio propio evita que los trabajadores usen la IP del servidor.</span>
+            </article>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="app.js"></script>
+  </body>
+</html>
+
